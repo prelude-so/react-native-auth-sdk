@@ -11,13 +11,20 @@
 // PreludeAuth ships as plain Swift sources (no XCFramework),
 // so a single zip download is enough.
 //
-// Override the source location with `APPLE_AUTH_SDK_LOCATION`
-// (HTTPS URL or local path) when iterating on PreludeAuth and
-// the bridge in lockstep without cutting an apple-auth-sdk
+// The signals SDK (apple-sdk, pinned by `so_prelude.apple_sdk_version`)
+// backs `PreludeSignalsAdapter`. Its Swift sources go to
+// `ios/sdk/Prelude` and its core to `ios/sdk/core`. The podspec
+// leaves both out when the app also installs a Prelude React Native
+// signals package, which brings its own copy.
+//
+// Override the source locations with `APPLE_AUTH_SDK_LOCATION` and
+// `APPLE_SDK_LOCATION` (HTTPS URL or local path) when iterating on
+// the native SDKs and the bridge in lockstep without cutting a
 // release between every change.
 
 const fs = require("fs");
 const child_process = require("node:child_process");
+const crypto = require("node:crypto");
 const path = require("path");
 const { Readable } = require("stream");
 const { finished } = require("stream/promises");
@@ -84,6 +91,24 @@ async function main() {
     return;
   }
 
+  // Its own step: a failure here must leave the PreludeAuth trees in
+  // place. An app that installs a Prelude React Native signals package
+  // builds without this copy.
+  try {
+    await vendorSignals(sdkPath, packageFile.so_prelude.apple_sdk_version);
+  } catch (e) {
+    fs.rmSync(path.join(sdkPath, SIGNALS_TREE), { recursive: true, force: true });
+    fs.rmSync(path.join(sdkPath, "core"), { recursive: true, force: true });
+    logWarning(
+      `Skipping Prelude Apple SDK (signals) vendoring: ${e.message}\n` +
+        `iOS builds will fail unless the app installs a Prelude ` +
+        `React Native signals package. Re-run npm install on a ` +
+        `network that can reach github.com, or set ` +
+        `APPLE_SDK_LOCATION to a local checkout.`,
+    );
+    return;
+  }
+
   logSuccess("The Prelude Apple Auth SDK has been configured.");
 }
 
@@ -126,6 +151,76 @@ async function fromUrl(url, dest, tag) {
   } finally {
     fs.rmSync(`${dest}/tmp`, { recursive: true, force: true });
     fs.rmSync(zipPath, { force: true });
+  }
+}
+
+const SIGNALS_TREE = "Prelude";
+const SIGNALS_CORE = "PreludeCore.xcframework";
+// Top-level names the signals sources share with PreludeAuth. One pod
+// module holds both trees, so the signals side is renamed.
+// Keep in step with the same tables in the Flutter auth podspec.
+const SIGNALS_TYPE_RENAMES = { Endpoint: "PreludeEndpoint" };
+const SIGNALS_FILE_RENAMES = { "Version.swift": "PreludeVersion.swift" };
+
+async function vendorSignals(dest, version) {
+  const monorepoLocal = path.resolve(__dirname, "../../../../apple/Prelude");
+  // The core binary is a build output, absent from a fresh checkout:
+  // the in-repo sources are used only when it is there.
+  const location =
+    process.env.APPLE_SDK_LOCATION ||
+    (fs.existsSync(path.join(monorepoLocal, "core", SIGNALS_CORE))
+      ? monorepoLocal
+      : `https://github.com/prelude-so/apple-sdk/archive/refs/tags/${version}.zip`);
+  const target = path.join(dest, SIGNALS_TREE);
+  const coreDir = path.join(dest, "core");
+  fs.mkdirSync(coreDir, { recursive: true });
+
+  if (!location.startsWith("http")) {
+    const core = path.join(location, "core", SIGNALS_CORE);
+    if (!fs.existsSync(core)) {
+      throw new Error(`No ${SIGNALS_CORE} at ${core}.`);
+    }
+    fs.cpSync(path.join(location, "Sources", SIGNALS_TREE), target, { recursive: true });
+    fs.cpSync(core, path.join(coreDir, SIGNALS_CORE), { recursive: true });
+  } else {
+    logMessage(`Downloading the Prelude Apple SDK ${version}.`);
+    const zipPath = path.join(dest, `signals-${version}.zip`);
+    const tmp = path.join(dest, "tmp");
+    try {
+      await downloadFile(location, zipPath);
+      await unzip(zipPath, tmp);
+      const root = path.join(tmp, fs.readdirSync(tmp)[0]);
+      // The package manifest names the core binary of this release.
+      const manifest = fs.readFileSync(path.join(root, "Package.swift"), "utf8");
+      const core = manifest.match(
+        /url:\s*"([^"]*xcframework\.zip)"[^)]*?checksum:\s*"([0-9a-f]{64})"/s,
+      );
+      if (!core) throw new Error("No xcframework URL and checksum in the apple-sdk Package.swift.");
+      fs.renameSync(path.join(root, "Sources", SIGNALS_TREE), target);
+      await downloadFile(core[1], zipPath);
+      const digest = crypto.createHash("sha256").update(fs.readFileSync(zipPath)).digest("hex");
+      if (digest !== core[2]) throw new Error(`Checksum mismatch for ${core[1]}.`);
+      await unzip(zipPath, coreDir);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+      fs.rmSync(zipPath, { force: true });
+    }
+  }
+  patchSignalsSources(target);
+}
+
+function patchSignalsSources(dir) {
+  for (const [from, to] of Object.entries(SIGNALS_FILE_RENAMES)) {
+    const file = path.join(dir, from);
+    if (fs.existsSync(file)) fs.renameSync(file, path.join(dir, to));
+  }
+  for (const file of swiftFiles(dir)) {
+    const text = fs.readFileSync(file, "utf8");
+    let patched = text;
+    for (const [from, to] of Object.entries(SIGNALS_TYPE_RENAMES)) {
+      patched = patched.replace(new RegExp(`\\b${from}\\b`, "g"), to);
+    }
+    if (patched !== text) fs.writeFileSync(file, patched);
   }
 }
 
@@ -196,7 +291,7 @@ const downloadFile = async (url, fileName) => {
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(
-      `Failed to download Apple Auth SDK from ${url}: ${res.statusText}`,
+      `Failed to download ${url}: ${res.statusText}`,
     );
   }
   fs.rmSync(fileName, { force: true });

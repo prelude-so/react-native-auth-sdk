@@ -359,6 +359,18 @@ export class PreludeAuthClient {
     );
   }
 
+  // ---------- Device key ----------
+
+  /**
+   * Delete the device key of this app install. The next sign-in
+   * creates a new key, with a new `device_key_id`. `logout` keeps the
+   * key. A step-up on a session signed in with the old key fails
+   * with `InvalidDeviceProofError` until the user signs in again.
+   */
+  resetDeviceKey(): Promise<void> {
+    return this.invoke(() => native.resetDeviceKey(this.handle, this.config));
+  }
+
   // ---------- Manage sessions ----------
 
   /**

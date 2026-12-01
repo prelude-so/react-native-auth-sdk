@@ -16,6 +16,7 @@ class ErrorsTest {
         val cases: List<Pair<Throwable, String>> = listOf(
             PreludeAuthError.BadRequest("x") to "bad_request",
             PreludeAuthError.Unauthorized("x") to "unauthorized",
+            PreludeAuthError.InvalidDeviceProof("x") to "invalid_device_proof",
             PreludeAuthError.RateLimited("x") to "rate_limited",
             PreludeAuthError.InternalServerError("x") to "internal_server_error",
             PreludeAuthError.MissingChallengeToken("x") to "missing_challenge_token",

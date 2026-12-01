@@ -117,6 +117,9 @@ export interface PreludeAuthNativeModule {
   logout(handle: string, config: ConfigJson): Promise<void>;
   invalidateSession(handle: string, config: ConfigJson): Promise<void>;
 
+  // Device key
+  resetDeviceKey(handle: string, config: ConfigJson): Promise<void>;
+
   // Manage sessions
   listSessions(
     handle: string,

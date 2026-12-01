@@ -82,7 +82,7 @@ Expo apps default to Android API 24, bump to 26 via
 ```
 
 The module pulls the native SDKs in for you, `pod install`
-downloads `PreludeAuth` on iOS, and Gradle resolves
+downloads `PreludeAuth` and the signals SDK on iOS, and Gradle resolves
 `so.prelude.android:auth-sdk` (plus `so.prelude.android:sdk`
 for signals) from Maven Central on Android. Nothing else to add
 to your project, no extra coordinates in your iOS Podfile or
@@ -218,7 +218,7 @@ iOS: add `PreludeSDKKey` to `ios/<App>/Info.plist`:
 
 ```xml
 <key>PreludeSDKKey</key>
-<string>sdk_ios_XXXXXXXXXXXXXXXX</string>
+<string>sdk_XXXXXXXXXXXXXXXX</string>
 ```
 
 Android: add a `<meta-data>` entry inside `<application>` in
@@ -227,13 +227,8 @@ Android: add a `<meta-data>` entry inside `<application>` in
 ```xml
 <meta-data
     android:name="so.prelude.sdk_key"
-    android:value="sdk_android_XXXXXXXXXXXXXXXX" />
+    android:value="sdk_XXXXXXXXXXXXXXXX" />
 ```
-
-> **Platform note (v0.3.0):** signals dispatch is currently active
-> on Android only. iOS accepts the same configuration surface and
-> is wire-compatible, but `dispatch_id` is not attached on iOS in
-> this release. Full iOS support lands in a follow-up.
 
 #### Disposing the client
 

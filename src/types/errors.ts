@@ -169,6 +169,14 @@ export const InvalidPasscodeError = subclass(
 // App-lock attempts are spent. Sign the user out.
 export const LockedOutError = subclass("locked_out", "LockedOutError");
 
+// A step-up was refused because the device proof did not match the
+// device key of the session: the key was reset or lost after
+// sign-in. A retry gets the same answer; sign the user in again.
+export const InvalidDeviceProofError = subclass(
+  "invalid_device_proof",
+  "InvalidDeviceProofError",
+);
+
 /**
  * Thrown when a method is called on a disposed `PreludeAuthClient`.
  * Programmer error — distinct from API errors. Subclasses
@@ -218,6 +226,7 @@ const REGISTRY: Record<string, new (m: string) => PreludeAuthError> = {
   lock_unavailable: LockUnavailableError,
   invalid_passcode: InvalidPasscodeError,
   locked_out: LockedOutError,
+  invalid_device_proof: InvalidDeviceProofError,
 };
 
 /**

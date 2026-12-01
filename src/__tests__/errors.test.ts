@@ -10,6 +10,7 @@ import {
   InternalServerError,
   InvalidChallengeTokenError,
   InvalidConfigurationError,
+  InvalidDeviceProofError,
   InvalidOTPCodeError,
   InvalidPasscodeError,
   InvalidPasswordError,
@@ -66,6 +67,7 @@ describe("fromNativeError", () => {
     ["lock_unavailable", LockUnavailableError],
     ["invalid_passcode", InvalidPasscodeError],
     ["locked_out", LockedOutError],
+    ["invalid_device_proof", InvalidDeviceProofError],
     ["passkey_step_unavailable", PasskeyStepUnavailableError],
     ["passkey_not_supported", PasskeyNotSupportedError],
   ];

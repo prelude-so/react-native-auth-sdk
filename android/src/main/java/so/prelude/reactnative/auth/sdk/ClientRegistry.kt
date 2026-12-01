@@ -1,7 +1,6 @@
 package so.prelude.reactnative.auth.sdk
 
 import android.content.Context
-import android.content.pm.PackageManager
 import expo.modules.kotlin.exception.CodedException
 import so.prelude.android.auth.OAuthEmailChallenge
 import so.prelude.android.auth.OAuthLoginContext
@@ -9,37 +8,8 @@ import so.prelude.android.auth.PreludeAuthClient
 import so.prelude.android.auth.PreludeAuthError
 import so.prelude.android.auth.PreludeStepUpChallenge
 import so.prelude.android.auth.PreludeStepUpStatus
+import so.prelude.android.auth.signals.PreludeSignalsAdapter
 import java.util.UUID
-
-/**
- * `AndroidManifest.xml` meta-data key the SDK reads for the
- * platform's Prelude signals SDK key.
- */
-private const val MANIFEST_SDK_KEY = "so.prelude.sdk_key"
-
-/**
- * Resolve the Prelude signals SDK key for this app.
- *
- * Precedence: JS-supplied override > manifest meta-data. Empty /
- * blank entries collapse to `null` so an unconfigured manifest
- * value doesn't construct a half-wired dispatcher. Returning
- * `null` is a supported no-op — signals just don't dispatch and
- * `dispatch_id` is omitted from login bodies. JS-side trim/collapse
- * is authoritative; this is defence in depth.
- */
-internal fun resolveSignalsSDKKey(context: Context, override: String?): String? {
-    if (!override.isNullOrBlank()) return override
-    return try {
-        val info = context.packageManager.getApplicationInfo(
-            context.packageName,
-            PackageManager.GET_META_DATA,
-        )
-        info.metaData?.getString(MANIFEST_SDK_KEY)?.takeIf { it.isNotBlank() }
-    } catch (_: PackageManager.NameNotFoundException) {
-        null
-    }
-}
-
 
 /**
  * Per-handle native client cache plus the per-handle in-flight
@@ -88,11 +58,8 @@ internal class ClientRegistry(
                 throw CodedException("disposed", "PreludeAuthClient has been disposed", null)
             }
             val config = ClientConfig.decode(configRaw)
-            val signalsKey = resolveSignalsSDKKey(context, config.signalsKeyOverride)
-            // Adapter no-ops when `sdkKey` is null, so we always
-            // pass it through. Hides the manifest / override choice
-            // from the auth client.
-            val dispatcher = PreludeSignalsAdapter(context, signalsKey)
+            // A null override makes the adapter read the manifest key.
+            val dispatcher = PreludeSignalsAdapter(context, config.signalsKeyOverride)
             val client = PreludeAuthClient(
                 context = context,
                 baseUrl = config.baseUrl,
