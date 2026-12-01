@@ -51,6 +51,7 @@ import so.prelude.android.auth.registerPasskey
 import so.prelude.android.auth.renamePasskey
 import so.prelude.android.auth.requestStepUp
 import so.prelude.android.auth.resendOTP
+import so.prelude.android.auth.resetDeviceKey
 import so.prelude.android.auth.revokeSessions
 import so.prelude.android.auth.sendStepUpOTP
 import so.prelude.android.auth.startOTPLogin
@@ -220,6 +221,11 @@ class PreludeReactNativeAuthSdkModule : Module() {
             AsyncFunction("invalidateSession") Coroutine {
                 handle: String, config: Map<String, Any?> ->
                 withClient(handle, config) { it.invalidateCache() }
+            }
+
+            // Device key --------------------------------------------
+            AsyncFunction("resetDeviceKey") Coroutine { handle: String, config: Map<String, Any?> ->
+                withClient(handle, config) { it.resetDeviceKey() }
             }
 
             // Manage sessions ---------------------------------------

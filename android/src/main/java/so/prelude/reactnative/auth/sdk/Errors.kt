@@ -52,6 +52,8 @@ private fun mapAuthError(error: PreludeAuthError): CodedException =
             CodedException("bad_request", error.message.orEmpty(), error)
         is PreludeAuthError.Unauthorized ->
             CodedException("unauthorized", error.message.orEmpty(), error)
+        is PreludeAuthError.InvalidDeviceProof ->
+            CodedException("invalid_device_proof", error.message.orEmpty(), error)
         is PreludeAuthError.RateLimited ->
             CodedException("rate_limited", error.message.orEmpty(), error)
         is PreludeAuthError.InternalServerError ->

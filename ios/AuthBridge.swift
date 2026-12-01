@@ -98,12 +98,10 @@ final class AuthBridge {
         configRaw: [String: Any]
     ) throws -> PreludeAuthClient {
         let config = try ClientConfig(decoding: configRaw)
-        let signalsKey = resolveSignalsSDKKey(keyOverride: config.signalsKeyOverride)
-        // Adapter no-ops when the key is nil, so we always pass it
-        // through. Hides the manifest / override decision from the
-        // auth client.
+        // A nil override makes the adapter read `PreludeSDKKey`
+        // from Info.plist.
         let dispatcher: PreludeSignalsDispatcher =
-            ReactNativePreludeSignalsAdapter(sdkKey: signalsKey)
+            PreludeSignalsAdapter(sdkKey: config.signalsKeyOverride)
         return try PreludeAuthClient(
             endpoint: config.endpoint,
             hostOverride: config.hostOverride,

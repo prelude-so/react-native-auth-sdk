@@ -91,6 +91,11 @@ public class PreludeReactNativeAuthSdkModule: Module {
             try await self.wrap { try await self.bridge.invalidateSession(handle: h, configRaw: c) }
         }
 
+        // Device key ------------------------------------------------
+        AsyncFunction("resetDeviceKey") { (h: String, c: [String: Any]) in
+            try await self.wrap { try await self.bridge.resetDeviceKey(handle: h, configRaw: c) }
+        }
+
         // Manage sessions -------------------------------------------
         AsyncFunction("listSessions") { (h: String, c: [String: Any], o: [String: Any]) -> [String: Any] in
             try await self.wrap { try await self.bridge.listSessions(handle: h, configRaw: c, options: o) }
