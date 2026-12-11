@@ -33,6 +33,7 @@ const mockNative = {
   listPasskeys: jest.fn().mockResolvedValue([]),
   renamePasskey: jest.fn().mockResolvedValue(undefined),
   deletePasskey: jest.fn().mockResolvedValue(undefined),
+  resetDeviceKey: jest.fn().mockResolvedValue(undefined),
   migrate: jest.fn().mockResolvedValue({
     accessToken: "tok",
     profile: { extras: {} },
@@ -44,7 +45,11 @@ jest.mock("expo-modules-core", () => ({
 }));
 
 import { PreludeAuthClient } from "../client";
-import { DisposedError } from "../types/errors";
+import {
+  CryptoFailureError,
+  DisposedError,
+  InvalidDeviceProofError,
+} from "../types/errors";
 import { RedactedString } from "../types/redactedString";
 
 beforeEach(() => {
@@ -294,6 +299,48 @@ describe("PreludeAuthClient.submitStepUpOTP cache state machine", () => {
     );
     expect(mockNative.submitStepUpOTP).toHaveBeenNthCalledWith(
       2, expect.any(String), expect.any(Object), "c_initial", "111111",
+    );
+  });
+});
+
+describe("PreludeAuthClient.resetDeviceKey", () => {
+  it("calls the native reset with the handle and config", async () => {
+    const c = new PreludeAuthClient();
+    await expect(c.resetDeviceKey()).resolves.toBeUndefined();
+    expect(mockNative.resetDeviceKey).toHaveBeenCalledTimes(1);
+    expect(mockNative.resetDeviceKey).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(Object),
+    );
+  });
+
+  it("decodes a native key store failure into CryptoFailureError", async () => {
+    mockNative.resetDeviceKey.mockRejectedValueOnce({
+      code: "crypto_failure",
+      message: "keystore",
+    });
+    const c = new PreludeAuthClient();
+    await expect(c.resetDeviceKey()).rejects.toBeInstanceOf(CryptoFailureError);
+  });
+
+  it("rejects with DisposedError after dispose", async () => {
+    const c = new PreludeAuthClient();
+    await c.dispose();
+    await expect(c.resetDeviceKey()).rejects.toBeInstanceOf(DisposedError);
+    expect(mockNative.resetDeviceKey).not.toHaveBeenCalled();
+  });
+});
+
+describe("PreludeAuthClient step-up with a stale device key", () => {
+  it("rejects submitStepUpOTP with InvalidDeviceProofError", async () => {
+    mockNative.submitStepUpOTP.mockRejectedValueOnce({
+      code: "invalid_device_proof",
+      message: "The device proof is invalid.",
+    });
+    const c = new PreludeAuthClient();
+    const challenge = await c.requestStepUp("prld:pwd:write");
+    await expect(c.submitStepUpOTP(challenge, "123456")).rejects.toBeInstanceOf(
+      InvalidDeviceProofError,
     );
   });
 });

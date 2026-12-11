@@ -56,6 +56,7 @@ export {
   InternalServerError,
   InvalidChallengeTokenError,
   InvalidConfigurationError,
+  InvalidDeviceProofError,
   InvalidOTPCodeError,
   InvalidPasscodeError,
   InvalidPasswordError,

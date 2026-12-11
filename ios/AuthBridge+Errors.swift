@@ -60,6 +60,7 @@ private func codeAndMessage(_ error: PreludeAuthError) -> (String, String) {
     switch error {
     case .badRequest(let m): return ("bad_request", m)
     case .unauthorized(let m): return ("unauthorized", m)
+    case .invalidDeviceProof(let m): return ("invalid_device_proof", m)
     case .rateLimited(let m): return ("rate_limited", m)
     case .internalServerError(let m): return ("internal_server_error", m)
     case .missingChallengeToken(let m): return ("missing_challenge_token", m)
@@ -89,6 +90,9 @@ private func codeAndMessage(_ error: PreludeAuthError) -> (String, String) {
     case .lockedOut(let m): return ("locked_out", m)
     case .network(let underlying): return ("network", underlying.localizedDescription)
     case .generic(let code, let message): return (code, message)
+    // The bridge builds against the pinned apple-auth-sdk tag (`so_prelude.apple_auth_sdk_tag`) and,
+    // in this repository, against the newer in-repo sources. This catches cases newer than the pin.
+    default: return ("generic", String(describing: error))
     }
 }
 // swiftlint:enable cyclomatic_complexity

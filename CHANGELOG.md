@@ -4,6 +4,29 @@ Notable changes to the Prelude React Native Auth SDK (`@prelude.so/react-native-
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-11-30
+
+### Added
+- Device key. Sign-in and step-up now send a proof signed by a
+  hardware-backed key of the app install (Secure Enclave on iOS,
+  Android Keystore on Android), with no app code change. Your backend
+  gets its ID as `device_key_id`. Declare "Device ID" in your App
+  Store privacy label and "Device or other IDs" in your Google Play
+  Data safety form.
+- `client.resetDeviceKey()` deletes the device key, so the next
+  sign-in gives a new `device_key_id`.
+- `InvalidDeviceProofError`: a step-up on a session that was signed
+  in with a deleted or lost device key. Sign the user in again.
+
+### Changed
+- iOS now dispatches signals at login, like Android. The SDK uses
+  the native signals adapters on both platforms. The pod includes
+  the Prelude signals SDK 0.6.1, or uses the Prelude React Native
+  signals pod when the app installs it. iOS apps with
+  `PreludeSDKKey` in `Info.plist` start sending signals.
+- Pins the Apple Auth SDK and the Android Auth SDK to 0.10.1. The
+  separate Android signals SDK pin is removed.
+
 ## [0.8.1] - 2026-11-12
 
 ### Fixed

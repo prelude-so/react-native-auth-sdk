@@ -1,5 +1,5 @@
-// Refresh / logout / invalidate, list/revoke sessions, and the
-// cached read-only session getters.
+// Refresh / logout / invalidate, device key reset, list/revoke
+// sessions, and the cached read-only session getters.
 
 import Foundation
 
@@ -19,6 +19,13 @@ extension AuthBridge {
     func invalidateSession(handle: String, configRaw: [String: Any]) async throws {
         let client = try await resolveClient(handle: handle, configRaw: configRaw)
         try await client.invalidateSession()
+    }
+
+    // MARK: - Device key
+
+    func resetDeviceKey(handle: String, configRaw: [String: Any]) async throws {
+        let client = try await resolveClient(handle: handle, configRaw: configRaw)
+        try await client.resetDeviceKey()
     }
 
     // MARK: - List / revoke sessions

@@ -7,12 +7,11 @@ apply plugin: 'com.android.library'
 // SDK version is a one-line change in package.json.
 def packageJson = new JsonSlurper().parse(file('../package.json'))
 def authSdkVersion = packageJson.so_prelude.android_auth_sdk_version
-def signalsSdkVersion = packageJson.so_prelude.android_signals_sdk_version
 def biometricVersion = packageJson.so_prelude.android_biometric_version
-if (!authSdkVersion || !signalsSdkVersion || !biometricVersion) {
+if (!authSdkVersion || !biometricVersion) {
   throw new GradleException(
-    "package.json is missing so_prelude.android_auth_sdk_version, " +
-    "so_prelude.android_signals_sdk_version or so_prelude.android_biometric_version"
+    "package.json is missing so_prelude.android_auth_sdk_version or " +
+    "so_prelude.android_biometric_version"
   )
 }
 
@@ -61,10 +60,8 @@ android {
 }
 
 dependencies {
+  // Brings the signals SDK (`so.prelude.android:sdk`) with it.
   implementation("so.prelude.android:auth-sdk:${authSdkVersion}")
-  // Signals SDK — wrapped by [PreludeSignalsAdapter]; pin moves with
-  // package.json's `android_signals_sdk_version`.
-  implementation("so.prelude.android:sdk:${signalsSdkVersion}")
   // The auth SDK declares BiometricPrompt compile-only; the idle
   // lock's biometric unlock needs it at runtime.
   implementation("androidx.biometric:biometric:${biometricVersion}")
