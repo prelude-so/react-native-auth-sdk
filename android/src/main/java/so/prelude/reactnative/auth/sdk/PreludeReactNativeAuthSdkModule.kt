@@ -1,18 +1,10 @@
-// PreludeReactNativeAuthSdkModule
-//
-// Android Expo module for the React Native Auth SDK. Bridges the
-// JS `PreludeAuthClient` API onto `so.prelude.android:auth-sdk`'s
-// `PreludeAuthClient` class.
-//
-// One JS instance maps to one native client, looked up by the
-// per-instance `handle` string the JS side stamps at construction.
-// Native clients are created lazily on first use and reused for the
-// lifetime of the handle so DPoP keys, refresh tokens, and the
-// access-token cache stay stable across calls.
+// Android Expo module for the React Native Auth SDK. One JS instance maps to
+// one native client, looked up by the `handle` the JS side stamps at
+// construction; clients are created lazily and reused so DPoP keys, refresh
+// tokens, and the access-token cache stay stable.
 //
 // In-flight step-up challenges are cached natively, keyed by
-// (handle, challengeID), so the wire form sent across the bridge can
-// omit the bearer challenge token.
+// (handle, challengeID), so the bearer challenge token never crosses the bridge.
 
 package so.prelude.reactnative.auth.sdk
 
@@ -374,10 +366,9 @@ class PreludeReactNativeAuthSdkModule : Module() {
      * use), invoke [block], and translate any throw into a
      * [CodedException] whose code matches the JS-side switch.
      *
-     * Resolution + dispatch run on `Dispatchers.IO` (not the modules
-     * queue) because client construction hydrates SharedPreferences
-     * and probes AndroidKeystore on first use; doing that on the
-     * shared module queue would block other modules' async functions.
+     * Runs on `Dispatchers.IO`, not the modules queue: construction
+     * hydrates SharedPreferences and probes AndroidKeystore, which would
+     * block other modules' async functions.
      */
     private suspend fun <R> withClient(
         handle: String,

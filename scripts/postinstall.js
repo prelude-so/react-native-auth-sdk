@@ -8,9 +8,6 @@
 // `import PreludeAuth` lines are stripped post-vendor — the types
 // are already in scope.
 //
-// PreludeAuth ships as plain Swift sources (no XCFramework),
-// so a single zip download is enough.
-//
 // The signals SDK (apple-sdk, pinned by `so_prelude.apple_sdk_version`)
 // backs `PreludeSignalsAdapter`. Its Swift sources go to
 // `ios/sdk/Prelude` and its core to `ios/sdk/core`. The podspec
@@ -18,9 +15,7 @@
 // signals package, which brings its own copy.
 //
 // Override the source locations with `APPLE_AUTH_SDK_LOCATION` and
-// `APPLE_SDK_LOCATION` (HTTPS URL or local path) when iterating on
-// the native SDKs and the bridge in lockstep without cutting a
-// release between every change.
+// `APPLE_SDK_LOCATION` (HTTPS URL or local path).
 
 const fs = require("fs");
 const child_process = require("node:child_process");
@@ -65,13 +60,9 @@ async function main() {
       ? monorepoLocal
       : `https://github.com/prelude-so/apple-auth-sdk/archive/refs/tags/v${tag}.zip`);
 
-  // Soft-fail when the apple-auth-sdk release isn't reachable yet
-  // (e.g. during early scaffolding before the first tag is cut). A
-  // hard throw would abort `npm install` for every consumer of this
-  // package, including the bundled demo app — which only needs the
-  // bridge stubs to build, not PreludeAuth itself. The cocoapods
-  // build will fail later if real sources are required, with a
-  // far clearer error.
+  // Soft-fail: a hard throw would abort `npm install` for every consumer,
+  // including the demo app, which only needs the bridge stubs. The CocoaPods
+  // build fails later, with a clearer error, if real sources are required.
   try {
     if (sources.startsWith("http")) {
       await fromUrl(sources, sdkPath, tag);

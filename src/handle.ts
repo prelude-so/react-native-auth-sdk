@@ -1,8 +1,6 @@
 /**
- * Time-prefixed lower-hex handle. The microsecond prefix keeps
- * ordering stable for log diff-ing; the random tail prevents
- * collisions when two instances are constructed back-to-back.
- * Avoids pulling in `uuid` for one ID.
+ * Time-prefixed lower-hex handle. The random tail prevents collisions
+ * when two instances are constructed back-to-back.
  */
 export function newHandle(): string {
   const now = (Date.now() * 1000).toString(16).padStart(16, "0");

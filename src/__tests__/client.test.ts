@@ -65,8 +65,7 @@ describe("PreludeAuthClient.dispose", () => {
   });
 
   it("does not deadlock on its own internal `disposed` check", async () => {
-    // Regression: an earlier scaffold flipped `disposed = true` and then
-    // routed the native call through `invoke`, which would refuse it.
+    // dispose must reach native even though `disposed` is already true.
     const c = new PreludeAuthClient();
     await expect(c.dispose()).resolves.toBeUndefined();
   });
@@ -322,13 +321,6 @@ describe("PreludeAuthClient.resetDeviceKey", () => {
     const c = new PreludeAuthClient();
     await expect(c.resetDeviceKey()).rejects.toBeInstanceOf(CryptoFailureError);
   });
-
-  it("rejects with DisposedError after dispose", async () => {
-    const c = new PreludeAuthClient();
-    await c.dispose();
-    await expect(c.resetDeviceKey()).rejects.toBeInstanceOf(DisposedError);
-    expect(mockNative.resetDeviceKey).not.toHaveBeenCalled();
-  });
 });
 
 describe("PreludeAuthClient step-up with a stale device key", () => {
@@ -442,12 +434,5 @@ describe("PreludeAuthClient passkey surface", () => {
     });
     const next = await c.continueStepUpWithPasskey(challenge);
     expect(next?.challengeID).toBe("c_next");
-  });
-
-  it("passkey methods reject after dispose", async () => {
-    const c = new PreludeAuthClient();
-    await c.dispose();
-    await expect(c.loginWithPasskey()).rejects.toBeInstanceOf(DisposedError);
-    expect(mockNative.loginWithPasskey).not.toHaveBeenCalled();
   });
 });

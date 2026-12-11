@@ -63,14 +63,12 @@ export interface PreludeAuthClientOptions {
    */
   allowInsecureTLS?: boolean;
   /**
-   * Forces a specific Prelude signals SDK key for this client,
-   * bypassing the platform manifest. Default is to leave this
-   * undefined and configure the key per-platform: `PreludeSDKKey`
-   * in `Info.plist` on iOS, `<meta-data android:name="so.prelude.sdk_key">`
-   * in `AndroidManifest.xml` on Android — that way the iOS key
-   * can't ship in an Android build, and vice versa. The override
-   * is for runtime-fetched config (CI, white-label) where a
-   * JS-side string is genuinely the right shape.
+   * Forces a specific Prelude signals SDK key for this client, bypassing the
+   * platform manifest. Leave it undefined and configure the key per platform
+   * (`PreludeSDKKey` in `Info.plist` on iOS,
+   * `<meta-data android:name="so.prelude.sdk_key">` in `AndroidManifest.xml`
+   * on Android) so one platform's key can't ship in the other's build. Use the
+   * override only for runtime-fetched config.
    */
   signalsKeyOverride?: string;
 }
@@ -142,8 +140,6 @@ export class PreludeAuthClient {
     }
   }
 
-  // ---------- OTP ----------
-
   startOTPLogin(options: StartOTPLoginOptions): Promise<void> {
     return this.invoke(() =>
       native.startOTPLogin(
@@ -164,8 +160,6 @@ export class PreludeAuthClient {
     );
     return userFromJson(raw);
   }
-
-  // ---------- Password ----------
 
   async loginWithPassword(
     options: LoginWithPasswordOptions,
@@ -232,8 +226,6 @@ export class PreludeAuthClient {
     return this.invoke(() => native.canChangePassword(this.handle, this.config));
   }
 
-  // ---------- Migration ----------
-
   /**
    * Exchange a legacy bearer token for a Prelude session. Safe to
    * call on every launch: a valid cached session short-circuits
@@ -246,8 +238,6 @@ export class PreludeAuthClient {
     );
     return userFromJson(raw);
   }
-
-  // ---------- Social / OAuth login ----------
 
   /**
    * Authenticate against an identity provider in a system web session
@@ -329,8 +319,6 @@ export class PreludeAuthClient {
     return userFromJson(raw);
   }
 
-  // ---------- Refresh / logout / invalidate ----------
-
   /**
    * Return an authenticated `PreludeUser`, refreshing the access
    * token if the cached one has expired. Concurrent callers share a
@@ -359,8 +347,6 @@ export class PreludeAuthClient {
     );
   }
 
-  // ---------- Device key ----------
-
   /**
    * Delete the device key of this app install. The next sign-in
    * creates a new key, with a new `device_key_id`. `logout` keeps the
@@ -370,8 +356,6 @@ export class PreludeAuthClient {
   resetDeviceKey(): Promise<void> {
     return this.invoke(() => native.resetDeviceKey(this.handle, this.config));
   }
-
-  // ---------- Manage sessions ----------
 
   /**
    * Fetch a page of active sessions for the authenticated user.
@@ -404,8 +388,6 @@ export class PreludeAuthClient {
     );
   }
 
-  // ---------- Step-up ----------
-
   /**
    * Request a step-up to a scope. Returns the challenge handle —
    * pass it to `sendStepUpOTP` to trigger code delivery, then to
@@ -427,9 +409,7 @@ export class PreludeAuthClient {
       typeof scopeOrOptions === "string"
         ? { scope: scopeOrOptions }
         : scopeOrOptions;
-    // Empty `{}` carries no audit value and would just inflate the
-    // wire payload, so collapse to `null`. Keeps the bridge contract
-    // a single shape: `null | non-empty Record<string, string>`.
+    // Collapse an empty `{}` to `null`: the bridge contract is `null | non-empty Record`.
     const metadata =
       opts.metadata && Object.keys(opts.metadata).length > 0
         ? opts.metadata
@@ -461,9 +441,8 @@ export class PreludeAuthClient {
   /**
    * Trigger OTP delivery (`POST /otp`) for an in-flight step-up
    * `challenge`. Call this when `challenge.currentStep` is an
-   * OTP-delivery step (`verify_email` / `verify_sms`) so the user
-   * receives the code. Caller-driven on purpose: the UI decides
-   * when delivery fires.
+   * OTP-delivery step (`verify_email` / `verify_sms`). Caller-driven on
+   * purpose: the UI decides when delivery fires.
    *
    * Throws `InvalidChallengeTokenError` if `challenge.status` is
    * `"block"` (terminal verdict, no token to redeem).
@@ -526,8 +505,6 @@ export class PreludeAuthClient {
     );
     return raw == null ? null : stepUpChallengeFromJson(raw);
   }
-
-  // ---------- Passkey ----------
 
   /**
    * Sign in with a passkey — no password, no OTP. Unauthenticated;
@@ -596,8 +573,6 @@ export class PreludeAuthClient {
     );
   }
 
-  // ---------- Cached readers ----------
-
   /** Profile claims of the currently cached access token, or `null`. */
   async getProfile(): Promise<PreludeProfile | null> {
     const raw = await this.invoke(() =>
@@ -624,8 +599,6 @@ export class PreludeAuthClient {
     return unix == null ? null : new Date(unix * 1000);
   }
 
-  // ---------- Idle lock ----------
-
   /**
    * Lock the session after `thresholdSeconds` in the background.
    * One lock per client: the first call creates it with `options`,
@@ -637,8 +610,6 @@ export class PreludeAuthClient {
     this.lock ??= new IdleLock(this.handle, this.config, options);
     return this.lock;
   }
-
-  // ---------- Internals ----------
 
   private async invoke<T>(fn: () => Promise<T>): Promise<T> {
     if (this.disposed) throw new DisposedError();

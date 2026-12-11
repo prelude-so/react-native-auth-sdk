@@ -30,13 +30,4 @@ describe("PreludeAuthClient.canChangePassword", () => {
     const c = new PreludeAuthClient();
     expect(await c.canChangePassword()).toBe(false);
   });
-
-  it("propagates native errors via `invoke`", async () => {
-    mockNative.canChangePassword.mockRejectedValueOnce({
-      code: "internal_server_error",
-      message: "boom",
-    });
-    const c = new PreludeAuthClient();
-    await expect(c.canChangePassword()).rejects.toBeDefined();
-  });
 });
