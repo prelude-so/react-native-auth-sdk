@@ -4,6 +4,13 @@ Notable changes to the Prelude React Native Auth SDK (`@prelude.so/react-native-
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] - 2026-12-10
+
+### Changed
+- On Android, the SDK offers the post-quantum TLS key exchange
+  `X25519MLKEM768` when the phone's system TLS module supports it
+  (Android Auth SDK 0.10.2).
+
 ## [0.9.0] - 2026-11-30
 
 ### Added

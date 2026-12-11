@@ -1,18 +1,13 @@
 // Per-process registry of native ``PreludeAuthClient``s, keyed
-// by the JS-stamped handle. Native clients are created lazily on
-// first use and reused across calls so DPoP keys, refresh tokens
-// and the access-token cache stay stable for the lifetime of the
-// JS instance.
+// by the JS-stamped handle. Clients are created lazily and reused so
+// DPoP keys, refresh tokens and the access-token cache stay stable for
+// the lifetime of the JS instance.
 //
-// Concurrency model: a serial ``DispatchQueue`` guards the
-// dictionaries (cheap, microsecond-scale). Provisioning a client
-// is heavier — synchronous Keychain probe — and runs inside a
-// ``Task`` rather than under the lock, so an in-flight first-call
-// for one handle doesn't block bridge calls on other handles.
-// Single-flight via the ``pendingResolves`` map: concurrent
-// first-callers for the same handle await the same ``Task``,
-// preventing the duplicate-DPoP-keypair race the lock guarded
-// against in earlier revisions.
+// A serial ``DispatchQueue`` guards the dictionaries. Provisioning a
+// client (synchronous Keychain probe) runs in a ``Task`` outside the
+// lock so it doesn't block other handles; the ``pendingResolves`` map
+// makes concurrent first-callers for one handle await the same ``Task``,
+// avoiding a duplicate DPoP keypair.
 
 import Foundation
 
@@ -35,27 +30,17 @@ final class AuthBridge {
     /// handle and the lock's new state.
     var onIdleLockChange: ((String, [String: Any]) -> Void)?
 
-    /// Single serial queue covers every map. Their lifetimes are
-    /// coupled — disposing a handle evicts everything in
-    /// lockstep — so a shared queue keeps that invariant cheap to
-    /// express. Held only for dictionary reads / writes; the
-    /// expensive provisioning work runs outside.
+    /// One queue covers every map, since disposing a handle evicts
+    /// them in lockstep. Held only for dictionary access.
     private let queue = DispatchQueue(
         label: "so.prelude.reactnative.auth.registry"
     )
 
     // MARK: - Client resolution
 
-    /// Lookup-or-create the native client for `handle`.
-    ///
-    /// Cache hit: returns immediately after a dictionary lookup.
-    ///
-    /// Cache miss: stages a single ``Task`` in ``pendingResolves``
-    /// so concurrent first-callers for the same handle await one
-    /// provisioning rather than each minting their own DPoP
-    /// keypair. The ``Task`` body runs the synchronous Keychain
-    /// probe + decode outside the queue lock, so unrelated handles
-    /// keep moving.
+    /// Lookup-or-create the native client for `handle`. A miss stages a
+    /// single ``Task`` in ``pendingResolves`` so concurrent first-callers
+    /// share one provisioning (and one DPoP keypair).
     func resolveClient(
         handle: String,
         configRaw: [String: Any]
@@ -166,10 +151,8 @@ final class AuthBridge {
     /// submittable, so caching them would only grow the dict.
     ///
     /// A call that races `dispose(handle:)` / `clearAll()` silently
-    /// no-ops on the cache write. The native call itself still
-    /// returns its result to JS; only the `activeStepUp` mirror is
-    /// lost. Acceptable because a disposed JS handle can't observe
-    /// `activeStepUp` anyway (it would throw `DisposedError` first).
+    /// no-ops on the cache write; a disposed handle can't observe
+    /// `activeStepUp` anyway.
     func cacheChallenge(handle: String, challenge: StepUpChallenge) {
         guard challenge.status != .blocked, !challenge.challengeID.isEmpty
         else { return }

@@ -38,16 +38,13 @@ export type IdleLockChangeEvent = IdleLockStateJson & { handle: string };
  * use.
  */
 export interface PreludeAuthNativeModule {
-  // Events
   addListener(
     name: "onIdleLockChange",
     listener: (event: IdleLockChangeEvent) => void,
   ): EventSubscription;
 
-  // Lifecycle
   dispose(handle: string): Promise<void>;
 
-  // OTP
   startOTPLogin(
     handle: string,
     config: ConfigJson,
@@ -60,7 +57,6 @@ export interface PreludeAuthNativeModule {
     code: string,
   ): Promise<PreludeUserJson>;
 
-  // Password
   loginWithPassword(
     handle: string,
     config: ConfigJson,
@@ -77,7 +73,6 @@ export interface PreludeAuthNativeModule {
   ): Promise<void>;
   canChangePassword(handle: string, config: ConfigJson): Promise<boolean>;
 
-  // Migration
   migrate(
     handle: string,
     config: ConfigJson,
@@ -112,15 +107,12 @@ export interface PreludeAuthNativeModule {
     code: string,
   ): Promise<PreludeUserJson>;
 
-  // Refresh / logout / invalidate
   refresh(handle: string, config: ConfigJson): Promise<PreludeUserJson>;
   logout(handle: string, config: ConfigJson): Promise<void>;
   invalidateSession(handle: string, config: ConfigJson): Promise<void>;
 
-  // Device key
   resetDeviceKey(handle: string, config: ConfigJson): Promise<void>;
 
-  // Manage sessions
   listSessions(
     handle: string,
     config: ConfigJson,
@@ -210,7 +202,6 @@ export interface PreludeAuthNativeModule {
   idleLockUnlockWithBiometrics(handle: string): Promise<IdleLockStateJson>;
   idleLockClear(handle: string): Promise<IdleLockStateJson>;
 
-  // Cached readers
   getProfile(
     handle: string,
     config: ConfigJson,

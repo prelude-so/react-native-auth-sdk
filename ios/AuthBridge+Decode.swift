@@ -15,12 +15,9 @@ func decodeError(_ message: String) -> Error {
 
 
 
-/// Tolerant numeric arg readers. The Expo bridge surfaces JS
-/// numbers as `Double`; some Hermes builds (and hand-rolled
-/// integration tests) hand us `Int`. `as? Int` on a `Double`
-/// returns nil, which is the bug that silently dropped pagination
-/// args before — anyone reaching for a numeric field should use
-/// these helpers, not raw casts.
+/// Tolerant numeric arg readers. The Expo bridge surfaces JS numbers as
+/// `Double`, but some Hermes builds hand us `Int`; `as? Int` on a `Double`
+/// returns nil. Use these helpers, not raw casts.
 func intArg(_ raw: [String: Any], _ key: String) -> Int? {
     if let n = raw[key] as? Int { return n }
     if let n = raw[key] as? Double { return Int(n) }
@@ -127,9 +124,7 @@ func decodeLoginWithPasswordOptions(_ raw: [String: Any]) throws -> LoginWithPas
     else {
         throw decodeError("LoginWithPasswordOptions: malformed payload")
     }
-    // `LoginWithPasswordOptions.init` takes `String` and wraps
-    // internally with `RedactedString` — the change-password bridge
-    // wraps explicitly because that init's signature differs.
+    // `LoginWithPasswordOptions.init` wraps the `String` in `RedactedString` itself.
     return LoginWithPasswordOptions(emailAddress: email, password: password)
 }
 

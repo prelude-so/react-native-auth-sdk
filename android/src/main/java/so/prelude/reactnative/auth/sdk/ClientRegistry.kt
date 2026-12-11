@@ -40,12 +40,10 @@ internal class ClientRegistry(
     private fun isLive(handle: String): Boolean = synchronized(lock) { handle in clients }
 
     /**
-     * Lookup-or-create runs inside the same lock on purpose: a split
-     * read-then-write would let two callers for the same handle both
-     * miss the cache, both run the `PreludeAuthClient` constructor
-     * (which provisions DPoP key state via Keystore), and the second
-     * writer would win — leaving the loser's keystore footprint with
-     * no JS-side reference to dispose it.
+     * Lookup-or-create runs inside the same lock on purpose: two callers for
+     * the same handle must not both run the `PreludeAuthClient` constructor
+     * (it provisions DPoP key state via Keystore), or the loser's keystore
+     * footprint would have no JS-side reference to dispose it.
      */
     fun resolveClient(
         context: Context,
@@ -107,11 +105,9 @@ internal class ClientRegistry(
      * Blocked challenges and the empty-ID sentinel are skipped: neither
      * is submittable, so caching them would only grow the map.
      *
-     * A call that races [dispose] / [clear] silently no-ops on the
-     * cache write. The native call itself still returns its result
-     * to JS; only the `activeStepUp` mirror is lost. Acceptable
-     * because a disposed JS handle can't observe `activeStepUp`
-     * anyway (it would throw `DisposedError` first).
+     * A call that races [dispose] / [clear] silently no-ops on the cache
+     * write; only the `activeStepUp` mirror is lost, which a disposed JS
+     * handle can't observe anyway.
      */
     fun cacheChallenge(handle: String, challenge: PreludeStepUpChallenge) {
         if (challenge.status == PreludeStepUpStatus.BLOCKED) return
@@ -136,9 +132,7 @@ internal class ClientRegistry(
      * Resolve a JS-side challengeID back to the cached challenge.
      * Throws `InvalidChallengeToken` when the ID is unknown to this
      * registry; recover via `requestStepUp(scope)`. TTL is tracked
-     * server-side and surfaces independently as
-     * `expired_challenge_token`, so this path is purely "we never
-     * cached it / it was already evicted".
+     * server-side and surfaces as `expired_challenge_token`.
      */
     fun lookupChallenge(handle: String, challengeId: String): PreludeStepUpChallenge {
         val found = synchronized(lock) { challenges[handle]?.get(challengeId) }

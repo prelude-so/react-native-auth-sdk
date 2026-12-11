@@ -1,14 +1,6 @@
-// PreludeReactNativeAuthSdkModule
-//
-// iOS Expo module for the React Native Auth SDK. Bridges the
-// JS `PreludeAuthClient` API onto the native `PreludeAuth`
-// `PreludeAuthClient` value type.
-//
-// Wiring layer only — the registry, codecs, decoders, and method
-// bodies live in `AuthBridge*.swift`. Each `AsyncFunction`
-// resolves the bridge instance and delegates, and `wrap` funnels
-// every throw through `mapBridgeError` so JS sees a typed error
-// matching the `fromNativeError` registry on the JS side.
+// iOS Expo module for the React Native Auth SDK. Wiring layer only: the
+// registry, codecs, decoders, and method bodies live in `AuthBridge*.swift`.
+// `wrap` funnels every throw through `mapBridgeError` so JS sees a typed error.
 
 import ExpoModulesCore
 
@@ -29,10 +21,7 @@ public class PreludeReactNativeAuthSdkModule: Module {
         }
 
         AsyncFunction("dispose") { (handle: String) in
-            // Funnel through `wrap` for parity with every other
-            // method, even though the current bridge path is
-            // non-throwing — keeps the surface uniform if dispose
-            // ever grows network or keystore work.
+            // Through `wrap` for uniformity, though dispose does not throw today.
             try await self.wrap { self.bridge.dispose(handle: handle) }
         }
 
@@ -204,11 +193,9 @@ public class PreludeReactNativeAuthSdkModule: Module {
         }
     }
 
-    /// Single error-translation hop so every method gets a JS
-    /// `code` that matches the `fromNativeError` registry — keeps
-    /// `definition()` flat. Cooperative cancellation propagates
-    /// as-is so Expo's task-cancellation machinery isn't fed a
-    /// typed `generic` error.
+    /// Single error-translation hop: gives every method a JS `code` matching
+    /// the `fromNativeError` registry. Cooperative cancellation propagates
+    /// as-is so Expo's task-cancellation machinery isn't fed a typed `generic` error.
     private func wrap<T>(_ body: () async throws -> T) async throws -> T {
         do {
             return try await body()

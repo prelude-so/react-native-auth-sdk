@@ -101,13 +101,11 @@ internal object Codec {
         mapOf("kind" to "otp_required", "challengeID" to challengeId, "email" to email)
 
     /**
-     * Encode a [PreludeJSONValue] as a plain JS-shaped value — the
-     * JS-side `extras: Record<string, unknown>` contract has no
-     * tagged-union decoder. JS's `Number` handles int/double for us.
+     * Encode a [PreludeJSONValue] as a plain JS-shaped value, as the JS-side
+     * `extras: Record<string, unknown>` contract expects.
      *
      * Caveat: 64-bit integer claims above `Number.MAX_SAFE_INTEGER`
-     * (2^53) lose precision on the way through the bridge. No real-
-     * world session claim hits that range; document if it ever does.
+     * (2^53) lose precision on the way through the bridge.
      */
     fun encodeJson(value: PreludeJSONValue): Any? =
         when (value) {
