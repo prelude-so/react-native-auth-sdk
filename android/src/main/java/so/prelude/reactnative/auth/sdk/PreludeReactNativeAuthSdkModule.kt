@@ -171,8 +171,10 @@ class PreludeReactNativeAuthSdkModule : Module() {
             AsyncFunction("idleLockSetPasscode") Coroutine { handle: String, passcode: String ->
                 withLock(handle) { it.lock.setPasscode(passcode) }
             }
-            AsyncFunction("idleLockEnableBiometrics") Coroutine { handle: String ->
-                withLock(handle) { it.lock.enableBiometrics() }
+            AsyncFunction("idleLockEnableBiometrics") Coroutine { handle: String, options: Map<String, Any?> ->
+                // Only a literal `true` opts into biometrics-only mode.
+                val withoutPasscode = options["withoutPasscode"] == true
+                withLock(handle) { it.lock.enableBiometrics(withoutPasscode = withoutPasscode) }
             }
             AsyncFunction("idleLockDisableBiometrics") Coroutine { handle: String ->
                 withLock(handle) { it.lock.disableBiometrics() }

@@ -4,6 +4,32 @@ Notable changes to the Prelude React Native Auth SDK (`@prelude.so/react-native-
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-18
+
+### Added
+- Biometrics-only idle lock, opt-in:
+  `enableBiometrics({ withoutPasscode: true })` on `IdleLock` and on
+  the `useIdleLock()` action arms biometrics as the only way in, with
+  no app passcode. When biometrics change on the device,
+  `unlockWithBiometrics` throws `LockedOutError`; the React action
+  then signs the user out, as `unlock` does. A cancel or a failed
+  match throws `LockUnavailableError` and can be retried.
+  `enableBiometrics()` with no argument still needs a passcode.
+- `IdleLockState.isBiometricsOnly`.
+- `IdleLock.refresh()` reads the idle lock state from the native side
+  again.
+
+### Changed
+- `IdleLockState.isEnabled` is `true` when a passcode is set or
+  biometrics-only mode is on.
+- Pins the Apple Auth SDK and the Android Auth SDK to 0.11.0, which
+  add biometrics-only mode.
+
+### Fixed
+- Idle lock: `isBiometricsAvailable` now updates when the app returns
+  to the foreground, for example after the user enrolls a fingerprint
+  or Face ID in the device settings.
+
 ## [0.9.1] - 2026-12-10
 
 ### Changed

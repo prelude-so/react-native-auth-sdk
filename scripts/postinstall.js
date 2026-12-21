@@ -45,13 +45,13 @@ async function main() {
 
   const packageFile = require(packagePath);
   const tag = packageFile.so_prelude.apple_auth_sdk_tag;
-  // Monorepo dev affordance: when this package is consumed from its
-  // in-repo source (a `file:` dep symlinks node_modules back here),
-  // the sibling apple-auth-sdk checkout sits four levels up. Use it
-  // so a plain `npm install` vendors the OAuth sources without an env
-  // override. A published install resolves `__dirname` inside the
-  // consumer's node_modules, where this path never exists, so it
-  // falls through to the tagged GitHub archive.
+  // Monorepo dev affordance: when this package runs from its in-repo
+  // source (the SDK workspace's install, or the demo's `sdk:ios`), the
+  // sibling apple-auth-sdk checkout sits four levels up. Use it so the
+  // OAuth sources are vendored without an env override. A published
+  // install resolves `__dirname` inside the consumer's node_modules,
+  // where this path never exists, so it falls through to the tagged
+  // GitHub archive.
   const monorepoLocal = path.resolve(__dirname, "../../../../apple/PreludeAuth");
   // apple-auth-sdk releases are tagged `vX.Y.Z`.
   const sources =

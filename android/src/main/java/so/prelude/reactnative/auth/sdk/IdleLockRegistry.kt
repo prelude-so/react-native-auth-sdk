@@ -46,14 +46,19 @@ internal class IdleLockEntry(
         // The first combined value is the initial state, which
         // `IdleLockRegistry.start` returns directly.
         scope.launch {
-            combine(lock.isLocked, lock.isEnabled, lock.isBiometricsEnabled, ::encode)
+            combine(lock.isLocked, lock.isEnabled, lock.isBiometricsEnabled, lock.isBiometricsOnly, ::encode)
                 .drop(1)
                 .collect(onChange)
         }
     }
 
     fun snapshot(): Map<String, Any?> =
-        encode(lock.isLocked.value, lock.isEnabled.value, lock.isBiometricsEnabled.value)
+        encode(
+            lock.isLocked.value,
+            lock.isEnabled.value,
+            lock.isBiometricsEnabled.value,
+            lock.isBiometricsOnly.value,
+        )
 
     fun stop() {
         scope.cancel()
@@ -64,11 +69,13 @@ internal class IdleLockEntry(
         isLocked: Boolean,
         isEnabled: Boolean,
         isBiometricsEnabled: Boolean,
+        isBiometricsOnly: Boolean,
     ): Map<String, Any?> =
         mapOf(
             "isLocked" to isLocked,
             "isEnabled" to isEnabled,
             "isBiometricsEnabled" to isBiometricsEnabled,
+            "isBiometricsOnly" to isBiometricsOnly,
             "isBiometricsAvailable" to lock.isBiometricsAvailable,
         )
 }
@@ -93,9 +100,11 @@ internal class IdleLockRegistry(
      *
      * A new lock starts unlocked, but the client may still be sealed
      * by the lock it replaces ([stop] keeps the seal). The lock is
-     * then re-engaged so JS sees the seal; with no passcode left to
-     * lift it, the seal is dropped instead, since a seal with no way
-     * in strands the session.
+     * then re-engaged so JS sees the seal; with the lock off (no
+     * passcode and no biometrics-only marker) the seal is dropped
+     * instead, since a seal with no way in strands the session. A
+     * lost biometric key keeps the marker, so it never reaches that
+     * branch.
      */
     suspend fun start(
         handle: String,

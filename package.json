@@ -1,6 +1,6 @@
 {
   "name": "@prelude.so/react-native-auth-sdk",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Prelude Auth SDK for React Native \u2014 OTP, password, social, and passkey login, refresh, step-up, and signed sessions on iOS and Android.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -73,12 +73,17 @@
   },
   "dependencies": {},
   "devDependencies": {
+    "@expo/npm-proofread": "^1.0.1",
+    "@types/jest": "^29.5.14",
     "@types/react": "^19.0.0",
     "expo": "~53.0.27",
     "expo-module-scripts": "^4.1.10",
+    "expo-modules-core": "~2.5.0",
+    "jest": "^29.7.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-native": "0.79.6",
+    "react-native-web": "~0.20.0",
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
@@ -87,9 +92,9 @@
     "react-native": ">=0.74.0"
   },
   "so_prelude": {
-    "apple_auth_sdk_tag": "0.10.1",
+    "apple_auth_sdk_tag": "0.11.0",
     "apple_sdk_version": "0.6.1",
-    "android_auth_sdk_version": "0.10.2",
+    "android_auth_sdk_version": "0.11.0",
     "android_browser_version": "1.8.0",
     "android_credentials_version": "1.5.0",
     "android_biometric_version": "1.1.0"

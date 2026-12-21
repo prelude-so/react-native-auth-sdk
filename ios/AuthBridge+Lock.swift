@@ -34,17 +34,20 @@ final class IdleLockEntry {
         // `@Published` emits before the property is set, so the state is
         // built from the emitted values. The first emission is the
         // initial state, which `idleLockStart` returns directly.
-        subscription = Publishers.CombineLatest3(lock.$isLocked, lock.$isEnabled, lock.$isBiometricsEnabled)
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [lock] isLocked, isEnabled, isBiometricsEnabled in
-                onChange(IdleLockEntry.encode(
-                    isLocked: isLocked,
-                    isEnabled: isEnabled,
-                    isBiometricsEnabled: isBiometricsEnabled,
-                    isBiometricsAvailable: lock.isBiometricsAvailable
-                ))
-            }
+        subscription = Publishers.CombineLatest4(
+            lock.$isLocked, lock.$isEnabled, lock.$isBiometricsEnabled, lock.$isBiometricsOnly
+        )
+        .dropFirst()
+        .receive(on: DispatchQueue.main)
+        .sink { [lock] isLocked, isEnabled, isBiometricsEnabled, isBiometricsOnly in
+            onChange(IdleLockEntry.encode(
+                isLocked: isLocked,
+                isEnabled: isEnabled,
+                isBiometricsEnabled: isBiometricsEnabled,
+                isBiometricsOnly: isBiometricsOnly,
+                isBiometricsAvailable: lock.isBiometricsAvailable
+            ))
+        }
     }
 
     func stop() {
@@ -58,17 +61,23 @@ final class IdleLockEntry {
             isLocked: lock.isLocked,
             isEnabled: lock.isEnabled,
             isBiometricsEnabled: lock.isBiometricsEnabled,
+            isBiometricsOnly: lock.isBiometricsOnly,
             isBiometricsAvailable: lock.isBiometricsAvailable
         )
     }
 
     private static func encode(
-        isLocked: Bool, isEnabled: Bool, isBiometricsEnabled: Bool, isBiometricsAvailable: Bool
+        isLocked: Bool,
+        isEnabled: Bool,
+        isBiometricsEnabled: Bool,
+        isBiometricsOnly: Bool,
+        isBiometricsAvailable: Bool
     ) -> [String: Any] {
         [
             "isLocked": isLocked,
             "isEnabled": isEnabled,
             "isBiometricsEnabled": isBiometricsEnabled,
+            "isBiometricsOnly": isBiometricsOnly,
             "isBiometricsAvailable": isBiometricsAvailable,
         ]
     }
@@ -81,9 +90,11 @@ extension AuthBridge {
     ///
     /// A new lock starts unlocked, but the client may still be sealed
     /// by the lock it replaces (`idleLockStop` keeps the seal). The
-    /// lock is then re-engaged so JS sees the seal; with no passcode
-    /// left to lift it, the seal is dropped instead, since a seal
-    /// with no way in strands the session.
+    /// lock is then re-engaged so JS sees the seal; with the lock off
+    /// (no passcode and no biometrics-only marker) the seal is
+    /// dropped instead, since a seal with no way in strands the
+    /// session. A lost biometric key keeps the marker, so it never
+    /// reaches that branch.
     func idleLockStart(
         handle: String, configRaw: [String: Any], options: [String: Any]
     ) async throws -> [String: Any] {
@@ -125,15 +136,22 @@ extension AuthBridge {
         return await entry.snapshot()
     }
 
-    func idleLockEnableBiometrics(handle: String) async throws -> [String: Any] {
+    /// Only a literal `true` opts into biometrics-only mode.
+    func idleLockEnableBiometrics(handle: String, options: [String: Any]) async throws -> [String: Any] {
         let entry = try idleLock(handle: handle)
-        try await MainActor.run { try entry.lock.enableBiometrics() }
+        let withoutPasscode = (options["withoutPasscode"] as? Bool) == true
+        try await MainActor.run { try entry.lock.enableBiometrics(withoutPasscode: withoutPasscode) }
         return await entry.snapshot()
     }
 
+    /// The native call does nothing while locked or sealed; this
+    /// rejects so JS sees the refusal, as on Android.
     func idleLockDisableBiometrics(handle: String) async throws -> [String: Any] {
         let entry = try idleLock(handle: handle)
-        await MainActor.run { entry.lock.disableBiometrics() }
+        let applied = await MainActor.run { entry.lock.disableBiometrics() }
+        guard applied else {
+            throw PreludeAuthError.sessionLocked("Unlock the session before changing the lock")
+        }
         return await entry.snapshot()
     }
 

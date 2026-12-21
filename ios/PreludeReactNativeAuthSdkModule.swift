@@ -107,8 +107,8 @@ public class PreludeReactNativeAuthSdkModule: Module {
         AsyncFunction("idleLockSetPasscode") { (h: String, passcode: String) -> [String: Any] in
             try await self.wrap { try await self.bridge.idleLockSetPasscode(handle: h, passcode: passcode) }
         }
-        AsyncFunction("idleLockEnableBiometrics") { (h: String) -> [String: Any] in
-            try await self.wrap { try await self.bridge.idleLockEnableBiometrics(handle: h) }
+        AsyncFunction("idleLockEnableBiometrics") { (h: String, o: [String: Any]) -> [String: Any] in
+            try await self.wrap { try await self.bridge.idleLockEnableBiometrics(handle: h, options: o) }
         }
         AsyncFunction("idleLockDisableBiometrics") { (h: String) -> [String: Any] in
             try await self.wrap { try await self.bridge.idleLockDisableBiometrics(handle: h) }
