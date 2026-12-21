@@ -77,9 +77,11 @@ export const InvalidPasswordError = subclass(
   "invalid_password",
   "InvalidPasswordError",
 );
-// Raised by /login/email/password when the user exists but has no
-// password credential stored. Distinct from UnauthorizedError ("wrong
-// password"); recover via a password reset/set flow instead of retrying.
+/**
+ * Raised by /login/email/password when the user exists but has no
+ * password credential stored.
+ * @deprecated The backend no longer returns it: a user without a password gets unauthorized. Offer sign in with a code instead.
+ */
 export const PasswordNotSetError = subclass(
   "password_not_set",
   "PasswordNotSetError",

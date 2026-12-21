@@ -39,6 +39,7 @@ function fakeLockAndClient() {
     isLocked: false,
     isEnabled: true,
     isBiometricsEnabled: false,
+    isBiometricsOnly: false,
     isBiometricsAvailable: false,
   };
   const listeners = new Set<() => void>();

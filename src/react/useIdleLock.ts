@@ -45,8 +45,9 @@ function useLockState(lock: IdleLock | null): IdleLockState {
 
 /**
  * Idle lock state and actions. `isLocked` mirrors `stage ===
- * "locked"`; `isEnabled` is false until a passcode is set, which is
- * when to show the set-up screen.
+ * "locked"`; `isEnabled` is false until a passcode is set or
+ * biometrics alone are armed, which is when to show the set-up
+ * screen.
  */
 export function useIdleLock(): UseIdleLockValue {
   const { store, actions, idleLock } = useAuthContext("useIdleLock");

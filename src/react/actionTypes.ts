@@ -1,5 +1,6 @@
 import { RequestStepUpOptions } from "../client";
 import { PreludeIdentifier } from "../types/identifier";
+import { EnableBiometricsOptions } from "../types/idleLock";
 import {
   FinalizeOAuthLoginResult,
   OAuthEmailChallenge,
@@ -126,14 +127,26 @@ export interface AuthActions {
    * recorded in `state.error`.
    */
   unlock: (passcode: string) => Promise<boolean | undefined>;
-  /** Unlock with the biometric shortcut. Offer the passcode when this fails. */
+  /**
+   * Unlock with biometrics. Offer the passcode when this fails, if
+   * one is set. In biometrics-only mode, `LockedOutError` (biometrics
+   * changed on the device) signs the user out first, then is recorded
+   * in `state.error`; a cancel or failed match can be retried.
+   */
   unlockWithBiometrics: () => Promise<boolean | undefined>;
-  /** Lock now. Does nothing when signed out or when no passcode is set. */
+  /** Lock now. Does nothing when signed out or when the lock is off. */
   lock: () => Promise<boolean | undefined>;
   /** Set or replace the passcode (4+ characters). Drops the biometric shortcut. */
   setPasscode: (passcode: string) => Promise<boolean | undefined>;
-  /** Arm biometrics as a shortcut past the passcode. Needs a passcode first. */
-  enableBiometrics: () => Promise<boolean | undefined>;
+  /**
+   * Arm biometrics as a shortcut past the passcode. Needs a passcode
+   * first, unless `withoutPasscode` is set: biometrics are then the
+   * only way in.
+   */
+  enableBiometrics: (
+    options?: EnableBiometricsOptions,
+  ) => Promise<boolean | undefined>;
+  /** In biometrics-only mode this turns the lock off. */
   disableBiometrics: () => Promise<boolean | undefined>;
   /** Forget the passcode and the shortcut. `signOut` does this on its own. */
   disableIdleLock: () => Promise<boolean | undefined>;

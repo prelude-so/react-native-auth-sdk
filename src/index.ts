@@ -6,7 +6,11 @@ export {
 
 export { Endpoint } from "./types/endpoint";
 export { IdleLock } from "./idleLock";
-export { IdleLockOptions, IdleLockState } from "./types/idleLock";
+export {
+  EnableBiometricsOptions,
+  IdleLockOptions,
+  IdleLockState,
+} from "./types/idleLock";
 export {
   PreludeIdentifier,
   PreludeIdentifierType,

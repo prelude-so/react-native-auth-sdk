@@ -451,7 +451,14 @@ export function createAuthActions(
     },
     async unlockWithBiometrics() {
       return lockAction("unlock", async (lock) => {
-        await lock.unlockWithBiometrics();
+        try {
+          await lock.unlockWithBiometrics();
+        } catch (e) {
+          // Biometrics-only mode with biometrics changed: nothing can
+          // open the lock. A cancel or failed match is not this one.
+          if (e instanceof LockedOutError) await actions.signOut();
+          throw e;
+        }
         await unlockSession();
       });
     },
@@ -466,9 +473,9 @@ export function createAuthActions(
         requireUnlocked(lock).setPasscode(passcode),
       );
     },
-    async enableBiometrics() {
+    async enableBiometrics(options) {
       return lockAction("enableBiometrics", (lock) =>
-        requireUnlocked(lock).enableBiometrics(),
+        requireUnlocked(lock).enableBiometrics(options),
       );
     },
     async disableBiometrics() {

@@ -33,6 +33,7 @@ function mockLock(initial: Partial<IdleLockState> = {}) {
     isLocked: false,
     isEnabled: true,
     isBiometricsEnabled: false,
+    isBiometricsOnly: false,
     isBiometricsAvailable: true,
     ...initial,
   };
@@ -169,6 +170,53 @@ describe("idle lock actions", () => {
     const s = store.getSnapshot();
     expect(s.stage).toBe("signedOut");
     expect(s.error).toBe(error);
+  });
+
+  test("biometrics-only locked out: signs out, forgets the lock, keeps the error", async () => {
+    const store = createAuthStore();
+    const { lock } = mockLock({ isLocked: true, isBiometricsOnly: true });
+    const error = new LockedOutError("Biometrics changed; sign in again");
+    (lock.unlockWithBiometrics as jest.Mock).mockRejectedValue(error);
+    const client = mockClient();
+    const { actions, syncLock } = createAuthActions(client, store, lock);
+    lock.subscribe(syncLock);
+    store.setState({ stage: "locked" });
+
+    expect(await actions.unlockWithBiometrics()).toBeUndefined();
+
+    expect(client.logout).toHaveBeenCalledTimes(1);
+    expect(lock.disable).toHaveBeenCalledTimes(1);
+    const s = store.getSnapshot();
+    expect(s.stage).toBe("signedOut");
+    expect(s.error).toBe(error);
+  });
+
+  test("a cancelled or failed biometric unlock stays locked and keeps the session", async () => {
+    const store = createAuthStore();
+    const { lock } = mockLock({ isLocked: true, isBiometricsOnly: true });
+    const error = new LockUnavailableError("Biometric check was not confirmed");
+    (lock.unlockWithBiometrics as jest.Mock).mockRejectedValue(error);
+    const client = mockClient();
+    const { actions, syncLock } = createAuthActions(client, store, lock);
+    lock.subscribe(syncLock);
+    store.setState({ stage: "locked" });
+
+    expect(await actions.unlockWithBiometrics()).toBeUndefined();
+
+    expect(client.logout).not.toHaveBeenCalled();
+    expect(lock.disable).not.toHaveBeenCalled();
+    expect(store.getSnapshot().stage).toBe("locked");
+    expect(store.getSnapshot().error).toBe(error);
+  });
+
+  test("enableBiometrics passes withoutPasscode through", async () => {
+    const store = createAuthStore();
+    const { lock } = mockLock({ isEnabled: false });
+    const { actions } = createAuthActions(mockClient(), store, lock);
+    signedIn(store);
+
+    expect(await actions.enableBiometrics({ withoutPasscode: true })).toBe(true);
+    expect(lock.enableBiometrics).toHaveBeenCalledWith({ withoutPasscode: true });
   });
 
   test("a dead session on refresh forgets the passcode", async () => {

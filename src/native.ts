@@ -1,7 +1,11 @@
 import { EventSubscription, requireNativeModule } from "expo-modules-core";
 
 import { ConfigJson } from "./types/config";
-import { IdleLockOptionsJson, IdleLockStateJson } from "./types/idleLock";
+import {
+  EnableBiometricsOptionsJson,
+  IdleLockOptionsJson,
+  IdleLockStateJson,
+} from "./types/idleLock";
 import { MigrateOptionsJson } from "./types/migrate";
 import {
   FinalizeOAuthLoginResultJson,
@@ -194,7 +198,10 @@ export interface PreludeAuthNativeModule {
     handle: string,
     passcode: string,
   ): Promise<IdleLockStateJson>;
-  idleLockEnableBiometrics(handle: string): Promise<IdleLockStateJson>;
+  idleLockEnableBiometrics(
+    handle: string,
+    options: EnableBiometricsOptionsJson,
+  ): Promise<IdleLockStateJson>;
   idleLockDisableBiometrics(handle: string): Promise<IdleLockStateJson>;
   idleLockDisable(handle: string): Promise<IdleLockStateJson>;
   idleLockLock(handle: string): Promise<IdleLockStateJson>;
